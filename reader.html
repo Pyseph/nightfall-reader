@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1a1814">
     <title>Nightfall 将夜</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,12 +22,12 @@
             --accent-dim: #8b7355;
             --border: #3d362c;
             --shadow: rgba(0, 0, 0, 0.4);
-
             --font-display: 'Cormorant Garamond', 'Noto Serif SC', serif;
             --font-body: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
-
             --font-size: 18px;
             --line-height: 1.85;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
         }
 
         [data-theme="light"] {
@@ -53,16 +56,8 @@
             --shadow: rgba(0, 0, 0, 0.08);
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        html {
-            scroll-behavior: smooth;
-            height: 100%;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; height: 100%; }
 
         body {
             font-family: var(--font-body);
@@ -73,29 +68,28 @@
             min-height: 100%;
             transition: background 0.3s ease, color 0.3s ease;
             -webkit-overflow-scrolling: touch;
+            padding-top: var(--safe-top);
+            padding-bottom: var(--safe-bottom);
         }
 
         /* Subtle texture */
         body::before {
             content: '';
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             pointer-events: none;
             opacity: 0.03;
             background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E");
             z-index: 9999;
         }
 
-        /* Header */
+        /* Header - auto-hide on scroll */
         .header {
             position: fixed;
-            top: 0;
+            top: var(--safe-top);
             left: 0;
             right: 0;
-            height: 52px;
+            height: 48px;
             background: var(--bg-secondary);
             border-bottom: 1px solid var(--border);
             display: flex;
@@ -105,6 +99,12 @@
             z-index: 100;
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .header.hidden {
+            transform: translateY(-100%);
+            opacity: 0;
         }
 
         .header-left {
@@ -115,20 +115,20 @@
 
         .header-title {
             font-family: var(--font-display);
-            font-size: 1.1rem;
+            font-size: 1rem;
             font-weight: 500;
             color: var(--accent);
         }
 
         .header-progress {
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
-            margin-left: 8px;
+            margin-left: 6px;
         }
 
         .icon-btn {
-            width: 40px;
-            height: 40px;
+            width: 36px;
+            height: 36px;
             border: none;
             background: transparent;
             color: var(--text-secondary);
@@ -141,21 +141,31 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        .icon-btn:hover, .icon-btn:active {
+        .icon-btn:active {
             background: var(--bg-tertiary);
             color: var(--text-primary);
         }
 
-        .icon-btn svg {
-            width: 20px;
-            height: 20px;
+        .icon-btn svg { width: 20px; height: 20px; }
+
+        /* Tap zones for navigation */
+        .tap-zone {
+            position: fixed;
+            top: 60px;
+            bottom: 60px;
+            width: 25%;
+            z-index: 50;
+            -webkit-tap-highlight-color: transparent;
         }
+        .tap-zone-left { left: 0; }
+        .tap-zone-right { right: 0; }
+        .tap-zone:active { background: rgba(255,255,255,0.03); }
 
         /* Sidebar */
         .sidebar-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.6);
             opacity: 0;
             visibility: hidden;
             transition: all 0.3s ease;
@@ -171,8 +181,8 @@
             position: fixed;
             top: 0;
             left: 0;
-            width: 300px;
-            max-width: 85vw;
+            width: 280px;
+            max-width: 80vw;
             height: 100%;
             background: var(--bg-secondary);
             border-right: 1px solid var(--border);
@@ -181,14 +191,13 @@
             z-index: 201;
             display: flex;
             flex-direction: column;
+            padding-top: var(--safe-top);
         }
 
-        .sidebar.active {
-            transform: translateX(0);
-        }
+        .sidebar.active { transform: translateX(0); }
 
         .sidebar-header {
-            padding: 16px;
+            padding: 14px 16px;
             border-bottom: 1px solid var(--border);
             display: flex;
             justify-content: space-between;
@@ -197,23 +206,23 @@
 
         .sidebar-header h2 {
             font-family: var(--font-display);
-            font-size: 1.3rem;
+            font-size: 1.2rem;
             font-weight: 500;
             color: var(--accent);
         }
 
         .sidebar-close {
-            width: 36px;
-            height: 36px;
+            width: 32px;
+            height: 32px;
             border: none;
             background: transparent;
             color: var(--text-secondary);
             cursor: pointer;
             border-radius: 8px;
+            font-size: 1.4rem;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.5rem;
         }
 
         .chapter-list {
@@ -225,20 +234,15 @@
 
         .chapter-item {
             display: block;
-            padding: 12px 14px;
+            padding: 10px 12px;
             color: var(--text-secondary);
-            text-decoration: none;
-            border-radius: 8px;
+            border-radius: 6px;
             cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             -webkit-tap-highlight-color: transparent;
         }
 
-        .chapter-item:active {
-            background: var(--bg-tertiary);
-        }
-
+        .chapter-item:active { background: var(--bg-tertiary); }
         .chapter-item.active {
             background: var(--accent);
             color: var(--bg-primary);
@@ -248,17 +252,14 @@
         .settings-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.6);
             opacity: 0;
             visibility: hidden;
             transition: all 0.3s ease;
             z-index: 200;
         }
 
-        .settings-overlay.active {
-            opacity: 1;
-            visibility: visible;
-        }
+        .settings-overlay.active { opacity: 1; visibility: visible; }
 
         .settings-panel {
             position: fixed;
@@ -268,56 +269,43 @@
             background: var(--bg-secondary);
             border-top: 1px solid var(--border);
             border-radius: 16px 16px 0 0;
-            padding: 20px;
+            padding: 16px 20px calc(20px + var(--safe-bottom));
             transform: translateY(100%);
             transition: transform 0.3s ease;
             z-index: 201;
-            max-height: 70vh;
-            overflow-y: auto;
         }
 
-        .settings-panel.active {
-            transform: translateY(0);
-        }
+        .settings-panel.active { transform: translateY(0); }
 
         .settings-handle {
-            width: 40px;
+            width: 36px;
             height: 4px;
             background: var(--border);
             border-radius: 2px;
-            margin: 0 auto 20px;
+            margin: 0 auto 16px;
         }
 
-        .settings-group {
-            margin-bottom: 24px;
-        }
-
-        .settings-group:last-child {
-            margin-bottom: 0;
-        }
+        .settings-group { margin-bottom: 20px; }
+        .settings-group:last-child { margin-bottom: 0; }
 
         .settings-label {
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             text-transform: uppercase;
             letter-spacing: 0.1em;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
 
-        .theme-options {
-            display: flex;
-            gap: 8px;
-        }
+        .theme-options { display: flex; gap: 8px; }
 
         .theme-btn {
             flex: 1;
-            padding: 12px;
+            padding: 10px;
             border: 2px solid var(--border);
             border-radius: 8px;
             cursor: pointer;
             font-family: inherit;
-            font-size: 0.85rem;
-            transition: all 0.2s ease;
+            font-size: 0.8rem;
             -webkit-tap-highlight-color: transparent;
         }
 
@@ -338,56 +326,59 @@
             height: 4px;
             background: var(--border);
             border-radius: 2px;
-            outline: none;
         }
 
         .slider-control input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            width: 22px;
-            height: 22px;
+            width: 24px;
+            height: 24px;
             background: var(--accent);
             border-radius: 50%;
             cursor: pointer;
         }
 
         .slider-value {
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             color: var(--text-secondary);
-            min-width: 45px;
+            min-width: 42px;
             text-align: right;
         }
 
         /* Main Content */
         .main {
-            padding-top: 52px;
-            padding-bottom: 80px;
+            padding-top: calc(48px + var(--safe-top));
+            padding-bottom: calc(50px + var(--safe-bottom));
             min-height: 100vh;
         }
 
         .reader-container {
             max-width: 720px;
             margin: 0 auto;
-            padding: 32px 20px 60px;
+            padding: 24px 20px 40px;
+            opacity: 1;
+            transition: opacity 0.2s ease;
         }
+
+        .reader-container.loading { opacity: 0.5; }
 
         .chapter-header {
             text-align: center;
-            margin-bottom: 36px;
-            padding-bottom: 24px;
+            margin-bottom: 32px;
+            padding-bottom: 20px;
             border-bottom: 1px solid var(--border);
         }
 
         .chapter-number {
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             text-transform: uppercase;
             letter-spacing: 0.15em;
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
 
         .chapter-title {
             font-family: var(--font-display);
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: 500;
             color: var(--text-primary);
             line-height: 1.3;
@@ -413,108 +404,147 @@
             font-weight: 600;
         }
 
-        /* Bottom Nav */
-        .bottom-nav {
+        /* Floating mini nav - shows on scroll up */
+        .float-nav {
             position: fixed;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 64px;
-            background: var(--bg-secondary);
-            border-top: 1px solid var(--border);
+            bottom: calc(16px + var(--safe-bottom));
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
             display: flex;
+            gap: 4px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 6px;
             z-index: 100;
-            padding: 8px;
-            gap: 8px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px var(--shadow);
         }
 
-        .nav-btn {
-            flex: 1;
+        .float-nav.visible {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .float-nav-btn {
+            width: 44px;
+            height: 44px;
+            border: none;
             background: var(--bg-tertiary);
-            border: 1px solid var(--border);
-            border-radius: 8px;
             color: var(--text-secondary);
-            font-family: inherit;
-            font-size: 0.9rem;
+            border-radius: 50%;
             cursor: pointer;
-            transition: all 0.2s ease;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 6px;
             -webkit-tap-highlight-color: transparent;
+            transition: all 0.15s ease;
         }
 
-        .nav-btn:active:not(:disabled) {
+        .float-nav-btn:active:not(:disabled) {
             background: var(--accent);
             color: var(--bg-primary);
+            transform: scale(0.95);
         }
 
-        .nav-btn:disabled {
+        .float-nav-btn:disabled {
             opacity: 0.3;
-            cursor: not-allowed;
         }
 
-        .nav-btn svg {
-            width: 16px;
-            height: 16px;
+        .float-nav-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .float-nav-progress {
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            min-width: 60px;
+            justify-content: center;
         }
 
         /* Loading */
-        .loading {
+        .loading-view {
             text-align: center;
             padding: 60px 24px;
             color: var(--text-muted);
         }
 
-        .loading h2 {
+        .loading-view h2 {
             font-family: var(--font-display);
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             color: var(--accent);
             margin-bottom: 12px;
         }
 
         .spinner {
-            width: 32px;
-            height: 32px;
+            width: 28px;
+            height: 28px;
             border: 3px solid var(--border);
             border-top-color: var(--accent);
             border-radius: 50%;
-            margin: 20px auto;
+            margin: 16px auto;
             animation: spin 1s linear infinite;
         }
 
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Chapter end indicator */
+        .chapter-end {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
         }
 
-        /* Scrollbar */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: var(--bg-primary); }
-        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        .chapter-end-line {
+            width: 60px;
+            height: 1px;
+            background: var(--border);
+            margin: 0 auto 16px;
+        }
+
+        /* Hide scrollbar on mobile for cleaner look */
+        @media (max-width: 768px) {
+            ::-webkit-scrollbar { display: none; }
+            body { scrollbar-width: none; }
+        }
+
+        /* Larger tap targets on mobile */
+        @media (hover: none) {
+            .icon-btn { width: 44px; height: 44px; }
+            .chapter-item { padding: 14px 12px; }
+        }
     </style>
 </head>
 <body data-theme="dark">
     <!-- Header -->
-    <header class="header">
+    <header class="header" id="header">
         <div class="header-left">
-            <button class="icon-btn" id="menuBtn" aria-label="Chapter list">
+            <button class="icon-btn" id="menuBtn" aria-label="Chapters">
                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                 </svg>
             </button>
             <span class="header-title">Nightfall</span>
-            <span class="header-progress" id="progress"></span>
+            <span class="header-progress" id="headerProgress"></span>
         </div>
         <div class="header-actions">
             <button class="icon-btn" id="settingsBtn" aria-label="Settings">
                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
                 </svg>
             </button>
         </div>
     </header>
+
+    <!-- Tap zones for easy navigation -->
+    <div class="tap-zone tap-zone-left" id="tapLeft"></div>
+    <div class="tap-zone tap-zone-right" id="tapRight"></div>
 
     <!-- Sidebar -->
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
@@ -524,7 +554,7 @@
             <button class="sidebar-close" id="sidebarClose">&times;</button>
         </div>
         <div class="chapter-list" id="chapterList">
-            <div class="loading"><div class="spinner"></div></div>
+            <div class="loading-view"><div class="spinner"></div></div>
         </div>
     </aside>
 
@@ -550,7 +580,7 @@
         <div class="settings-group">
             <div class="settings-label">Line Height</div>
             <div class="slider-control">
-                <input type="range" id="lineSlider" min="1.4" max="2.2" step="0.1" value="1.85">
+                <input type="range" id="lineSlider" min="1.4" max="2.4" step="0.1" value="1.85">
                 <span class="slider-value" id="lineValue">1.85</span>
             </div>
         </div>
@@ -559,7 +589,7 @@
     <!-- Main Content -->
     <main class="main">
         <div class="reader-container" id="readerContainer">
-            <div class="loading">
+            <div class="loading-view">
                 <h2>Nightfall 将夜</h2>
                 <div class="spinner"></div>
                 <p>Loading...</p>
@@ -567,17 +597,16 @@
         </div>
     </main>
 
-    <!-- Bottom Navigation -->
-    <nav class="bottom-nav">
-        <button class="nav-btn" id="prevBtn" disabled>
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <!-- Floating Navigation -->
+    <nav class="float-nav" id="floatNav">
+        <button class="float-nav-btn" id="prevBtn" disabled aria-label="Previous">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
-            Previous
         </button>
-        <button class="nav-btn" id="nextBtn" disabled>
-            Next
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <div class="float-nav-progress" id="floatProgress">1/1</div>
+        <button class="float-nav-btn" id="nextBtn" disabled aria-label="Next">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
             </svg>
         </button>
@@ -588,6 +617,8 @@
         let chapters = [];
         let totalChapters = 0;
         let currentChapter = 0;
+        let nextChapterCache = null;
+        let wakeLock = null;
         let settings = {
             theme: 'dark',
             fontSize: 18,
@@ -597,7 +628,8 @@
         // DOM
         const $ = id => document.getElementById(id);
         const els = {
-            progress: $('progress'),
+            header: $('header'),
+            headerProgress: $('headerProgress'),
             menuBtn: $('menuBtn'),
             settingsBtn: $('settingsBtn'),
             sidebarOverlay: $('sidebarOverlay'),
@@ -611,9 +643,22 @@
             lineSlider: $('lineSlider'),
             lineValue: $('lineValue'),
             readerContainer: $('readerContainer'),
+            floatNav: $('floatNav'),
+            floatProgress: $('floatProgress'),
             prevBtn: $('prevBtn'),
-            nextBtn: $('nextBtn')
+            nextBtn: $('nextBtn'),
+            tapLeft: $('tapLeft'),
+            tapRight: $('tapRight')
         };
+
+        // Screen Wake Lock (keeps screen on while reading)
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (e) {}
+        }
 
         // API calls
         async function fetchChapterList() {
@@ -630,10 +675,19 @@
             return await res.json();
         }
 
+        // Preload next chapter
+        async function preloadNext() {
+            if (currentChapter < totalChapters - 1) {
+                try {
+                    nextChapterCache = await fetchChapter(currentChapter + 1);
+                } catch (e) {}
+            }
+        }
+
         // State management
         function loadState() {
             try {
-                const saved = localStorage.getItem('nightfall-reader-v3');
+                const saved = localStorage.getItem('nightfall-reader-v4');
                 if (saved) {
                     const state = JSON.parse(saved);
                     currentChapter = state.chapter || 0;
@@ -644,7 +698,7 @@
 
         function saveState() {
             try {
-                localStorage.setItem('nightfall-reader-v3', JSON.stringify({
+                localStorage.setItem('nightfall-reader-v4', JSON.stringify({
                     chapter: currentChapter,
                     settings: settings
                 }));
@@ -656,6 +710,10 @@
             document.body.setAttribute('data-theme', settings.theme);
             document.documentElement.style.setProperty('--font-size', settings.fontSize + 'px');
             document.documentElement.style.setProperty('--line-height', settings.lineHeight);
+
+            // Update theme-color meta for browser chrome
+            const themeColors = { dark: '#1a1814', light: '#f5f1eb', sepia: '#f4ecd8' };
+            document.querySelector('meta[name="theme-color"]').content = themeColors[settings.theme];
 
             els.fontSlider.value = settings.fontSize;
             els.fontValue.textContent = settings.fontSize + 'px';
@@ -669,29 +727,33 @@
 
         // Render
         function showLoading() {
-            els.readerContainer.innerHTML = `
-                <div class="loading">
-                    <h2>Nightfall 将夜</h2>
-                    <div class="spinner"></div>
-                    <p>Loading chapter...</p>
-                </div>
-            `;
+            els.readerContainer.classList.add('loading');
+        }
+
+        function hideLoading() {
+            els.readerContainer.classList.remove('loading');
         }
 
         function showError(msg) {
             els.readerContainer.innerHTML = `
-                <div class="loading">
+                <div class="loading-view">
                     <h2>Error</h2>
                     <p>${msg}</p>
                 </div>
             `;
         }
 
-        async function renderChapter() {
+        async function renderChapter(useCache = false) {
             showLoading();
 
             try {
-                const ch = await fetchChapter(currentChapter);
+                let ch;
+                if (useCache && nextChapterCache) {
+                    ch = nextChapterCache;
+                    nextChapterCache = null;
+                } else {
+                    ch = await fetchChapter(currentChapter);
+                }
 
                 const numMatch = ch.title.match(/Chapter\s*(\d+)/i);
                 const chapterNum = numMatch ? numMatch[1] : (currentChapter + 1);
@@ -708,23 +770,38 @@
                             ${ch.content}
                         </div>
                     </article>
+                    <div class="chapter-end">
+                        <div class="chapter-end-line"></div>
+                        End of Chapter ${chapterNum}
+                    </div>
                 `;
 
-                els.progress.textContent = `${currentChapter + 1} / ${totalChapters}`;
-                els.prevBtn.disabled = currentChapter === 0;
-                els.nextBtn.disabled = currentChapter === totalChapters - 1;
+                updateProgress();
+                hideLoading();
 
-                // Update active state in chapter list
+                // Update chapter list active state
                 document.querySelectorAll('.chapter-item').forEach((item, i) => {
                     item.classList.toggle('active', i === currentChapter);
                 });
 
-                window.scrollTo(0, 0);
+                window.scrollTo({ top: 0, behavior: 'instant' });
                 saveState();
 
+                // Preload next chapter
+                preloadNext();
+
             } catch (e) {
-                showError('Failed to load chapter. Please try again.');
+                hideLoading();
+                showError('Failed to load chapter. Tap to retry.');
             }
+        }
+
+        function updateProgress() {
+            const text = `${currentChapter + 1} / ${totalChapters}`;
+            els.headerProgress.textContent = text;
+            els.floatProgress.textContent = text;
+            els.prevBtn.disabled = currentChapter === 0;
+            els.nextBtn.disabled = currentChapter === totalChapters - 1;
         }
 
         function buildChapterList() {
@@ -736,7 +813,7 @@
                 const num = numMatch ? numMatch[1] : (i + 1);
                 let title = ch.title.replace(/^Chapter\s*\d+[:\s]*/i, '').trim();
                 if (!title) title = ch.title;
-                if (title.length > 30) title = title.substring(0, 30) + '...';
+                if (title.length > 28) title = title.substring(0, 28) + '...';
 
                 const div = document.createElement('div');
                 div.className = 'chapter-item' + (i === currentChapter ? ' active' : '');
@@ -750,10 +827,10 @@
         }
 
         // Navigation
-        function goToChapter(index) {
-            if (index >= 0 && index < totalChapters) {
+        function goToChapter(index, useCache = false) {
+            if (index >= 0 && index < totalChapters && index !== currentChapter) {
                 currentChapter = index;
-                renderChapter();
+                renderChapter(useCache);
                 closeSidebar();
             }
         }
@@ -780,6 +857,49 @@
         function closeSettings() {
             els.settingsPanel.classList.remove('active');
             els.settingsOverlay.classList.remove('active');
+        }
+
+        // Scroll handling for auto-hide UI
+        let lastScrollY = 0;
+        let scrollTimeout;
+        let navVisible = true;
+
+        function handleScroll() {
+            const currentScrollY = window.scrollY;
+            const scrollingDown = currentScrollY > lastScrollY;
+            const nearTop = currentScrollY < 100;
+            const nearBottom = (window.innerHeight + currentScrollY) >= (document.body.scrollHeight - 100);
+
+            // Header: hide when scrolling down, show at top
+            if (scrollingDown && currentScrollY > 60) {
+                els.header.classList.add('hidden');
+            } else if (!scrollingDown || nearTop) {
+                els.header.classList.remove('hidden');
+            }
+
+            // Float nav: show when scrolling up or near bottom
+            if ((!scrollingDown && currentScrollY > 200) || nearBottom) {
+                if (!navVisible) {
+                    els.floatNav.classList.add('visible');
+                    navVisible = true;
+                }
+            } else if (scrollingDown && currentScrollY > 200) {
+                if (navVisible) {
+                    els.floatNav.classList.remove('visible');
+                    navVisible = false;
+                }
+            }
+
+            // Show nav briefly after scroll stops
+            clearTimeout(scrollTimeout);
+            scrollTimeout = setTimeout(() => {
+                if (currentScrollY > 200) {
+                    els.floatNav.classList.add('visible');
+                    navVisible = true;
+                }
+            }, 1500);
+
+            lastScrollY = currentScrollY;
         }
 
         // Events
@@ -816,29 +936,52 @@
                 saveState();
             });
 
+            // Navigation buttons
             els.prevBtn.addEventListener('click', () => goToChapter(currentChapter - 1));
-            els.nextBtn.addEventListener('click', () => goToChapter(currentChapter + 1));
+            els.nextBtn.addEventListener('click', () => goToChapter(currentChapter + 1, true));
 
-            // Swipe gestures
-            let touchStartX = 0, touchStartY = 0;
+            // Tap zones
+            els.tapLeft.addEventListener('click', () => goToChapter(currentChapter - 1));
+            els.tapRight.addEventListener('click', () => goToChapter(currentChapter + 1, true));
+
+            // Scroll handling
+            window.addEventListener('scroll', handleScroll, { passive: true });
+
+            // Swipe gestures (more sensitive)
+            let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
             document.addEventListener('touchstart', (e) => {
                 touchStartX = e.touches[0].clientX;
                 touchStartY = e.touches[0].clientY;
+                touchStartTime = Date.now();
             }, { passive: true });
 
             document.addEventListener('touchend', (e) => {
                 const diffX = e.changedTouches[0].clientX - touchStartX;
                 const diffY = e.changedTouches[0].clientY - touchStartY;
-                if (Math.abs(diffX) > 80 && Math.abs(diffX) > Math.abs(diffY) * 2) {
+                const timeDiff = Date.now() - touchStartTime;
+
+                // Quick swipe (< 300ms) with enough horizontal distance
+                if (timeDiff < 300 && Math.abs(diffX) > 60 && Math.abs(diffX) > Math.abs(diffY) * 1.5) {
                     if (diffX > 0) goToChapter(currentChapter - 1);
-                    else goToChapter(currentChapter + 1);
+                    else goToChapter(currentChapter + 1, true);
                 }
             }, { passive: true });
 
             // Keyboard
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'ArrowLeft') goToChapter(currentChapter - 1);
-                if (e.key === 'ArrowRight') goToChapter(currentChapter + 1);
+                if (e.key === 'ArrowRight') goToChapter(currentChapter + 1, true);
+                if (e.key === 'Escape') {
+                    closeSidebar();
+                    closeSettings();
+                }
+            });
+
+            // Visibility change - re-request wake lock
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    requestWakeLock();
+                }
             });
         }
 
@@ -847,19 +990,25 @@
             loadState();
             applySettings();
             initEvents();
+            requestWakeLock();
 
             try {
                 await fetchChapterList();
                 
-                // Validate saved chapter index
                 if (currentChapter >= totalChapters) {
                     currentChapter = 0;
                 }
 
                 buildChapterList();
                 await renderChapter();
+
+                // Show float nav initially
+                setTimeout(() => {
+                    els.floatNav.classList.add('visible');
+                }, 500);
+
             } catch (e) {
-                showError('Failed to load chapters. Please refresh the page.');
+                showError('Failed to load chapters. Please refresh.');
             }
         }
 
@@ -867,4 +1016,3 @@
     </script>
 </body>
 </html>
-
