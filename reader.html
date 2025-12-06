@@ -148,18 +148,6 @@
 
         .icon-btn svg { width: 20px; height: 20px; }
 
-        /* Tap zones for navigation */
-        .tap-zone {
-            position: fixed;
-            top: 60px;
-            bottom: 60px;
-            width: 25%;
-            z-index: 50;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .tap-zone-left { left: 0; }
-        .tap-zone-right { right: 0; }
-        .tap-zone:active { background: rgba(255,255,255,0.03); }
 
         /* Sidebar */
         .sidebar-overlay {
@@ -542,10 +530,6 @@
         </div>
     </header>
 
-    <!-- Tap zones for easy navigation -->
-    <div class="tap-zone tap-zone-left" id="tapLeft"></div>
-    <div class="tap-zone tap-zone-right" id="tapRight"></div>
-
     <!-- Sidebar -->
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
     <aside class="sidebar" id="sidebar">
@@ -646,9 +630,7 @@
             floatNav: $('floatNav'),
             floatProgress: $('floatProgress'),
             prevBtn: $('prevBtn'),
-            nextBtn: $('nextBtn'),
-            tapLeft: $('tapLeft'),
-            tapRight: $('tapRight')
+            nextBtn: $('nextBtn')
         };
 
         // Screen Wake Lock (keeps screen on while reading)
@@ -939,10 +921,6 @@
             // Navigation buttons
             els.prevBtn.addEventListener('click', () => goToChapter(currentChapter - 1));
             els.nextBtn.addEventListener('click', () => goToChapter(currentChapter + 1, true));
-
-            // Tap zones
-            els.tapLeft.addEventListener('click', () => goToChapter(currentChapter - 1));
-            els.tapRight.addEventListener('click', () => goToChapter(currentChapter + 1, true));
 
             // Scroll handling
             window.addEventListener('scroll', handleScroll, { passive: true });
