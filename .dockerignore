@@ -1,0 +1,12 @@
+.git
+.gitignore
+__pycache__
+*.pyc
+*.pyo
+*.md
+nightfall_chapters/raw
+nightfall_mobile.html
+.env
+.vscode
+.idea
+
