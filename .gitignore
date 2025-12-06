@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+nightfall_chapters/progress.log
+
+# Raw chapters (only deploy polished)
+nightfall_chapters/raw/
+
+# Bundled files (not needed for server deployment)
+nightfall_mobile.html
+
+# Windows
+nul
+

@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Nightfall 将夜</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #1a1814;
+            --bg-secondary: #242018;
+            --bg-tertiary: #2d2820;
+            --text-primary: #e8e0d4;
+            --text-secondary: #a89f8f;
+            --text-muted: #6b6358;
+            --accent: #c9a86c;
+            --accent-dim: #8b7355;
+            --border: #3d362c;
+            --shadow: rgba(0, 0, 0, 0.4);
+
+            --font-display: 'Cormorant Garamond', 'Noto Serif SC', serif;
+            --font-body: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
+
+            --font-size: 18px;
+            --line-height: 1.85;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f5f1eb;
+            --bg-secondary: #ebe5db;
+            --bg-tertiary: #e0d9cd;
+            --text-primary: #2c2416;
+            --text-secondary: #5c5244;
+            --text-muted: #8b8274;
+            --accent: #8b6914;
+            --accent-dim: #a88a3c;
+            --border: #d4cdc0;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="sepia"] {
+            --bg-primary: #f4ecd8;
+            --bg-secondary: #ebe3cf;
+            --bg-tertiary: #e0d8c4;
+            --text-primary: #3d3425;
+            --text-secondary: #5c5244;
+            --text-muted: #8b8274;
+            --accent: #7d5a2f;
+            --accent-dim: #a07d4a;
+            --border: #d4c8b0;
+            --shadow: rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            height: 100%;
+        }
+
+        body {
+            font-family: var(--font-body);
+            font-size: var(--font-size);
+            line-height: var(--line-height);
+            color: var(--text-primary);
+            background: var(--bg-primary);
+            min-height: 100%;
+            transition: background 0.3s ease, color 0.3s ease;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Subtle texture */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E");
+            z-index: 9999;
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 52px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-title {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--accent);
+        }
+
+        .header-progress {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-left: 8px;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .icon-btn:hover, .icon-btn:active {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 200;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 300px;
+            max-width: 85vw;
+            height: 100%;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: 201;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.active {
+            transform: translateX(0);
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-header h2 {
+            font-family: var(--font-display);
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: var(--accent);
+        }
+
+        .sidebar-close {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .chapter-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .chapter-item {
+            display: block;
+            padding: 12px 14px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .chapter-item:active {
+            background: var(--bg-tertiary);
+        }
+
+        .chapter-item.active {
+            background: var(--accent);
+            color: var(--bg-primary);
+        }
+
+        /* Settings Panel */
+        .settings-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 200;
+        }
+
+        .settings-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .settings-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            border-radius: 16px 16px 0 0;
+            padding: 20px;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            z-index: 201;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .settings-panel.active {
+            transform: translateY(0);
+        }
+
+        .settings-handle {
+            width: 40px;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            margin: 0 auto 20px;
+        }
+
+        .settings-group {
+            margin-bottom: 24px;
+        }
+
+        .settings-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .settings-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 12px;
+        }
+
+        .theme-options {
+            display: flex;
+            gap: 8px;
+        }
+
+        .theme-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .theme-btn.dark { background: #1a1814; color: #e8e0d4; }
+        .theme-btn.light { background: #f5f1eb; color: #2c2416; }
+        .theme-btn.sepia { background: #f4ecd8; color: #3d3425; }
+        .theme-btn.active { border-color: var(--accent); }
+
+        .slider-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-control input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .slider-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .slider-value {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            min-width: 45px;
+            text-align: right;
+        }
+
+        /* Main Content */
+        .main {
+            padding-top: 52px;
+            padding-bottom: 80px;
+            min-height: 100vh;
+        }
+
+        .reader-container {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 32px 20px 60px;
+        }
+
+        .chapter-header {
+            text-align: center;
+            margin-bottom: 36px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .chapter-number {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            margin-bottom: 8px;
+        }
+
+        .chapter-title {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+
+        .chapter-content {
+            font-size: var(--font-size);
+            line-height: var(--line-height);
+        }
+
+        .chapter-content p {
+            margin-bottom: 1.4em;
+            text-align: left;
+        }
+
+        .chapter-content p:first-of-type::first-letter {
+            float: left;
+            font-size: 3em;
+            line-height: 0.8;
+            padding-right: 10px;
+            padding-top: 4px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            z-index: 100;
+            padding: 8px;
+            gap: 8px;
+        }
+
+        .nav-btn {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .nav-btn:active:not(:disabled) {
+            background: var(--accent);
+            color: var(--bg-primary);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .nav-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 60px 24px;
+            color: var(--text-muted);
+        }
+
+        .loading h2 {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            color: var(--accent);
+            margin-bottom: 12px;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            margin: 20px auto;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    </style>
+</head>
+<body data-theme="dark">
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <button class="icon-btn" id="menuBtn" aria-label="Chapter list">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+            <span class="header-title">Nightfall</span>
+            <span class="header-progress" id="progress"></span>
+        </div>
+        <div class="header-actions">
+            <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>Chapters</h2>
+            <button class="sidebar-close" id="sidebarClose">&times;</button>
+        </div>
+        <div class="chapter-list" id="chapterList">
+            <div class="loading"><div class="spinner"></div></div>
+        </div>
+    </aside>
+
+    <!-- Settings Panel -->
+    <div class="settings-overlay" id="settingsOverlay"></div>
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-handle"></div>
+        <div class="settings-group">
+            <div class="settings-label">Theme</div>
+            <div class="theme-options">
+                <button class="theme-btn dark active" data-theme="dark">Dark</button>
+                <button class="theme-btn sepia" data-theme="sepia">Sepia</button>
+                <button class="theme-btn light" data-theme="light">Light</button>
+            </div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-label">Font Size</div>
+            <div class="slider-control">
+                <input type="range" id="fontSlider" min="14" max="26" value="18">
+                <span class="slider-value" id="fontValue">18px</span>
+            </div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-label">Line Height</div>
+            <div class="slider-control">
+                <input type="range" id="lineSlider" min="1.4" max="2.2" step="0.1" value="1.85">
+                <span class="slider-value" id="lineValue">1.85</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="reader-container" id="readerContainer">
+            <div class="loading">
+                <h2>Nightfall 将夜</h2>
+                <div class="spinner"></div>
+                <p>Loading...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <button class="nav-btn" id="prevBtn" disabled>
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            Previous
+        </button>
+        <button class="nav-btn" id="nextBtn" disabled>
+            Next
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+        </button>
+    </nav>
+
+    <script>
+        // State
+        let chapters = [];
+        let totalChapters = 0;
+        let currentChapter = 0;
+        let settings = {
+            theme: 'dark',
+            fontSize: 18,
+            lineHeight: 1.85
+        };
+
+        // DOM
+        const $ = id => document.getElementById(id);
+        const els = {
+            progress: $('progress'),
+            menuBtn: $('menuBtn'),
+            settingsBtn: $('settingsBtn'),
+            sidebarOverlay: $('sidebarOverlay'),
+            sidebar: $('sidebar'),
+            sidebarClose: $('sidebarClose'),
+            chapterList: $('chapterList'),
+            settingsOverlay: $('settingsOverlay'),
+            settingsPanel: $('settingsPanel'),
+            fontSlider: $('fontSlider'),
+            fontValue: $('fontValue'),
+            lineSlider: $('lineSlider'),
+            lineValue: $('lineValue'),
+            readerContainer: $('readerContainer'),
+            prevBtn: $('prevBtn'),
+            nextBtn: $('nextBtn')
+        };
+
+        // API calls
+        async function fetchChapterList() {
+            const res = await fetch('/api/chapters');
+            const data = await res.json();
+            totalChapters = data.total;
+            chapters = data.chapters;
+            return chapters;
+        }
+
+        async function fetchChapter(index) {
+            const res = await fetch(`/api/chapter/${index}`);
+            if (!res.ok) throw new Error('Chapter not found');
+            return await res.json();
+        }
+
+        // State management
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('nightfall-reader-v3');
+                if (saved) {
+                    const state = JSON.parse(saved);
+                    currentChapter = state.chapter || 0;
+                    settings = { ...settings, ...state.settings };
+                }
+            } catch(e) {}
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('nightfall-reader-v3', JSON.stringify({
+                    chapter: currentChapter,
+                    settings: settings
+                }));
+            } catch(e) {}
+        }
+
+        // Apply settings
+        function applySettings() {
+            document.body.setAttribute('data-theme', settings.theme);
+            document.documentElement.style.setProperty('--font-size', settings.fontSize + 'px');
+            document.documentElement.style.setProperty('--line-height', settings.lineHeight);
+
+            els.fontSlider.value = settings.fontSize;
+            els.fontValue.textContent = settings.fontSize + 'px';
+            els.lineSlider.value = settings.lineHeight;
+            els.lineValue.textContent = settings.lineHeight;
+
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.theme === settings.theme);
+            });
+        }
+
+        // Render
+        function showLoading() {
+            els.readerContainer.innerHTML = `
+                <div class="loading">
+                    <h2>Nightfall 将夜</h2>
+                    <div class="spinner"></div>
+                    <p>Loading chapter...</p>
+                </div>
+            `;
+        }
+
+        function showError(msg) {
+            els.readerContainer.innerHTML = `
+                <div class="loading">
+                    <h2>Error</h2>
+                    <p>${msg}</p>
+                </div>
+            `;
+        }
+
+        async function renderChapter() {
+            showLoading();
+
+            try {
+                const ch = await fetchChapter(currentChapter);
+
+                const numMatch = ch.title.match(/Chapter\s*(\d+)/i);
+                const chapterNum = numMatch ? numMatch[1] : (currentChapter + 1);
+                let cleanTitle = ch.title.replace(/^Chapter\s*\d+[:\s]*/i, '').trim();
+                if (!cleanTitle) cleanTitle = ch.title;
+
+                els.readerContainer.innerHTML = `
+                    <article>
+                        <header class="chapter-header">
+                            <div class="chapter-number">Chapter ${chapterNum}</div>
+                            <h1 class="chapter-title">${cleanTitle}</h1>
+                        </header>
+                        <div class="chapter-content">
+                            ${ch.content}
+                        </div>
+                    </article>
+                `;
+
+                els.progress.textContent = `${currentChapter + 1} / ${totalChapters}`;
+                els.prevBtn.disabled = currentChapter === 0;
+                els.nextBtn.disabled = currentChapter === totalChapters - 1;
+
+                // Update active state in chapter list
+                document.querySelectorAll('.chapter-item').forEach((item, i) => {
+                    item.classList.toggle('active', i === currentChapter);
+                });
+
+                window.scrollTo(0, 0);
+                saveState();
+
+            } catch (e) {
+                showError('Failed to load chapter. Please try again.');
+            }
+        }
+
+        function buildChapterList() {
+            const fragment = document.createDocumentFragment();
+
+            for (let i = 0; i < chapters.length; i++) {
+                const ch = chapters[i];
+                const numMatch = ch.title.match(/Chapter\s*(\d+)/i);
+                const num = numMatch ? numMatch[1] : (i + 1);
+                let title = ch.title.replace(/^Chapter\s*\d+[:\s]*/i, '').trim();
+                if (!title) title = ch.title;
+                if (title.length > 30) title = title.substring(0, 30) + '...';
+
+                const div = document.createElement('div');
+                div.className = 'chapter-item' + (i === currentChapter ? ' active' : '');
+                div.dataset.index = i;
+                div.innerHTML = `<strong>${num}.</strong> ${title}`;
+                fragment.appendChild(div);
+            }
+
+            els.chapterList.innerHTML = '';
+            els.chapterList.appendChild(fragment);
+        }
+
+        // Navigation
+        function goToChapter(index) {
+            if (index >= 0 && index < totalChapters) {
+                currentChapter = index;
+                renderChapter();
+                closeSidebar();
+            }
+        }
+
+        function openSidebar() {
+            els.sidebar.classList.add('active');
+            els.sidebarOverlay.classList.add('active');
+            setTimeout(() => {
+                const active = els.chapterList.querySelector('.chapter-item.active');
+                if (active) active.scrollIntoView({ block: 'center' });
+            }, 100);
+        }
+
+        function closeSidebar() {
+            els.sidebar.classList.remove('active');
+            els.sidebarOverlay.classList.remove('active');
+        }
+
+        function openSettings() {
+            els.settingsPanel.classList.add('active');
+            els.settingsOverlay.classList.add('active');
+        }
+
+        function closeSettings() {
+            els.settingsPanel.classList.remove('active');
+            els.settingsOverlay.classList.remove('active');
+        }
+
+        // Events
+        function initEvents() {
+            els.menuBtn.addEventListener('click', openSidebar);
+            els.sidebarOverlay.addEventListener('click', closeSidebar);
+            els.sidebarClose.addEventListener('click', closeSidebar);
+
+            els.chapterList.addEventListener('click', (e) => {
+                const item = e.target.closest('.chapter-item');
+                if (item) goToChapter(parseInt(item.dataset.index));
+            });
+
+            els.settingsBtn.addEventListener('click', openSettings);
+            els.settingsOverlay.addEventListener('click', closeSettings);
+
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    settings.theme = btn.dataset.theme;
+                    applySettings();
+                    saveState();
+                });
+            });
+
+            els.fontSlider.addEventListener('input', () => {
+                settings.fontSize = parseInt(els.fontSlider.value);
+                applySettings();
+                saveState();
+            });
+
+            els.lineSlider.addEventListener('input', () => {
+                settings.lineHeight = parseFloat(els.lineSlider.value);
+                applySettings();
+                saveState();
+            });
+
+            els.prevBtn.addEventListener('click', () => goToChapter(currentChapter - 1));
+            els.nextBtn.addEventListener('click', () => goToChapter(currentChapter + 1));
+
+            // Swipe gestures
+            let touchStartX = 0, touchStartY = 0;
+            document.addEventListener('touchstart', (e) => {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }, { passive: true });
+
+            document.addEventListener('touchend', (e) => {
+                const diffX = e.changedTouches[0].clientX - touchStartX;
+                const diffY = e.changedTouches[0].clientY - touchStartY;
+                if (Math.abs(diffX) > 80 && Math.abs(diffX) > Math.abs(diffY) * 2) {
+                    if (diffX > 0) goToChapter(currentChapter - 1);
+                    else goToChapter(currentChapter + 1);
+                }
+            }, { passive: true });
+
+            // Keyboard
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') goToChapter(currentChapter - 1);
+                if (e.key === 'ArrowRight') goToChapter(currentChapter + 1);
+            });
+        }
+
+        // Init
+        async function init() {
+            loadState();
+            applySettings();
+            initEvents();
+
+            try {
+                await fetchChapterList();
+                
+                // Validate saved chapter index
+                if (currentChapter >= totalChapters) {
+                    currentChapter = 0;
+                }
+
+                buildChapterList();
+                await renderChapter();
+            } catch (e) {
+                showError('Failed to load chapters. Please refresh the page.');
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
+

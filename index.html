@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Nightfall 将夜</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #1a1814;
+            --bg-secondary: #242018;
+            --bg-tertiary: #2d2820;
+            --text-primary: #e8e0d4;
+            --text-secondary: #a89f8f;
+            --text-muted: #6b6358;
+            --accent: #c9a86c;
+            --accent-dim: #8b7355;
+            --border: #3d362c;
+            --shadow: rgba(0, 0, 0, 0.4);
+            
+            --font-display: 'Cormorant Garamond', 'Noto Serif SC', serif;
+            --font-body: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
+            
+            --reading-width: 720px;
+            --font-size: 19px;
+            --line-height: 1.85;
+        }
+        
+        [data-theme="light"] {
+            --bg-primary: #f5f1eb;
+            --bg-secondary: #ebe5db;
+            --bg-tertiary: #e0d9cd;
+            --text-primary: #2c2416;
+            --text-secondary: #5c5244;
+            --text-muted: #8b8274;
+            --accent: #8b6914;
+            --accent-dim: #a88a3c;
+            --border: #d4cdc0;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+        
+        [data-theme="sepia"] {
+            --bg-primary: #f4ecd8;
+            --bg-secondary: #ebe3cf;
+            --bg-tertiary: #e0d8c4;
+            --text-primary: #3d3425;
+            --text-secondary: #5c5244;
+            --text-muted: #8b8274;
+            --accent: #7d5a2f;
+            --accent-dim: #a07d4a;
+            --border: #d4c8b0;
+            --shadow: rgba(0, 0, 0, 0.08);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        body {
+            font-family: var(--font-body);
+            font-size: var(--font-size);
+            line-height: var(--line-height);
+            color: var(--text-primary);
+            background: var(--bg-primary);
+            min-height: 100vh;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+        
+        /* Subtle texture overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23noise)'/%3E%3C/svg%3E");
+            z-index: 9999;
+        }
+        
+        /* ===== HEADER ===== */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 56px;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease;
+        }
+        
+        .header.hidden {
+            transform: translateY(-100%);
+        }
+        
+        .header-title {
+            font-family: var(--font-display);
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: var(--accent);
+            letter-spacing: 0.05em;
+        }
+        
+        .header-title span {
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-left: 8px;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        
+        .icon-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+        
+        /* ===== SIDEBAR ===== */
+        .sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            z-index: 200;
+        }
+        
+        .sidebar-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 320px;
+            max-width: 85vw;
+            height: 100%;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            z-index: 201;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar.active {
+            transform: translateX(0);
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .sidebar-header h2 {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+        
+        .sidebar-header p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        
+        .chapter-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+        
+        .chapter-item {
+            display: block;
+            padding: 12px 16px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+        }
+        
+        .chapter-item:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        
+        .chapter-item.active {
+            background: var(--accent);
+            color: var(--bg-primary);
+        }
+        
+        .chapter-item .chapter-num {
+            font-weight: 600;
+            margin-right: 8px;
+        }
+        
+        /* ===== SETTINGS PANEL ===== */
+        .settings-panel {
+            position: fixed;
+            top: 56px;
+            right: 0;
+            width: 300px;
+            max-width: 90vw;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 0 0 0 12px;
+            padding: 20px;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            z-index: 150;
+            box-shadow: -4px 4px 20px var(--shadow);
+        }
+        
+        .settings-panel.active {
+            transform: translateX(0);
+        }
+        
+        .settings-group {
+            margin-bottom: 24px;
+        }
+        
+        .settings-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        .settings-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 12px;
+        }
+        
+        .theme-options {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .theme-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        
+        .theme-btn.dark {
+            background: #1a1814;
+            color: #e8e0d4;
+        }
+        
+        .theme-btn.light {
+            background: #f5f1eb;
+            color: #2c2416;
+        }
+        
+        .theme-btn.sepia {
+            background: #f4ecd8;
+            color: #3d3425;
+        }
+        
+        .theme-btn.active {
+            border-color: var(--accent);
+        }
+        
+        .slider-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .slider-control input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 4px;
+            background: var(--border);
+            border-radius: 2px;
+            outline: none;
+        }
+        
+        .slider-control input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--accent);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        
+        .slider-value {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            min-width: 50px;
+            text-align: right;
+        }
+        
+        /* ===== MAIN CONTENT ===== */
+        .main {
+            padding-top: 56px;
+            min-height: 100vh;
+        }
+        
+        .reader-container {
+            max-width: var(--reading-width);
+            margin: 0 auto;
+            padding: 48px 24px 120px;
+        }
+        
+        .chapter-header {
+            text-align: center;
+            margin-bottom: 48px;
+            padding-bottom: 32px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .chapter-number {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            margin-bottom: 12px;
+        }
+        
+        .chapter-title {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            line-height: 1.3;
+        }
+        
+        .chapter-content {
+            font-size: var(--font-size);
+            line-height: var(--line-height);
+        }
+        
+        .chapter-content p {
+            margin-bottom: 1.5em;
+            text-align: justify;
+            text-justify: inter-character;
+            hyphens: auto;
+        }
+        
+        .chapter-content p:first-of-type::first-letter {
+            float: left;
+            font-size: 3.5em;
+            line-height: 0.8;
+            padding-right: 12px;
+            padding-top: 6px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+        
+        /* ===== NAVIGATION ===== */
+        .chapter-nav {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 64px;
+            padding-top: 32px;
+            border-top: 1px solid var(--border);
+        }
+        
+        .nav-btn {
+            flex: 1;
+            padding: 16px 24px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+        
+        .nav-btn:hover:not(:disabled) {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-color: var(--accent-dim);
+        }
+        
+        .nav-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        
+        /* ===== WELCOME SCREEN ===== */
+        .welcome {
+            text-align: center;
+            padding: 80px 24px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .welcome h1 {
+            font-family: var(--font-display);
+            font-size: 3rem;
+            font-weight: 500;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+        
+        .welcome .subtitle {
+            font-size: 1.5rem;
+            color: var(--text-muted);
+            margin-bottom: 32px;
+        }
+        
+        .welcome p {
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+            line-height: 1.7;
+        }
+        
+        .welcome .cta {
+            display: inline-block;
+            padding: 14px 32px;
+            background: var(--accent);
+            color: var(--bg-primary);
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+        
+        .welcome .cta:hover {
+            filter: brightness(1.1);
+        }
+        
+        .drop-zone {
+            margin-top: 48px;
+            padding: 48px;
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+        
+        .drop-zone.dragover {
+            border-color: var(--accent);
+            background: var(--bg-secondary);
+        }
+        
+        .drop-zone p {
+            margin-bottom: 16px;
+        }
+        
+        .drop-zone input[type="file"] {
+            display: none;
+        }
+        
+        .drop-zone label {
+            display: inline-block;
+            padding: 10px 20px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .drop-zone label:hover {
+            background: var(--border);
+        }
+        
+        /* ===== PROGRESS BAR ===== */
+        .progress-bar {
+            position: fixed;
+            top: 56px;
+            left: 0;
+            height: 3px;
+            background: var(--accent);
+            width: 0%;
+            z-index: 99;
+            transition: width 0.1s ease;
+        }
+        
+        /* ===== LOADING STATE ===== */
+        .loading {
+            text-align: center;
+            padding: 48px;
+            color: var(--text-muted);
+        }
+        
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            :root {
+                --font-size: 17px;
+                --line-height: 1.75;
+            }
+            
+            .header-title span {
+                display: none;
+            }
+            
+            .chapter-title {
+                font-size: 1.5rem;
+            }
+            
+            .reader-container {
+                padding: 32px 20px 100px;
+            }
+            
+            .chapter-nav {
+                flex-direction: column;
+            }
+        }
+        
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <!-- Progress Bar -->
+    <div class="progress-bar" id="progressBar"></div>
+    
+    <!-- Header -->
+    <header class="header" id="header">
+        <button class="icon-btn" id="menuBtn" aria-label="Menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12h18M3 6h18M3 18h18"/>
+            </svg>
+        </button>
+        <div class="header-title">
+            Nightfall <span>将夜</span>
+        </div>
+        <div class="header-actions">
+            <button class="icon-btn" id="settingsBtn" aria-label="Settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/>
+                    <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+    
+    <!-- Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>Nightfall</h2>
+            <p id="chapterCount">0 chapters loaded</p>
+        </div>
+        <div class="chapter-list" id="chapterList">
+            <!-- Chapters populate here -->
+        </div>
+    </nav>
+    
+    <!-- Settings Panel -->
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-group">
+            <div class="settings-label">Theme</div>
+            <div class="theme-options">
+                <button class="theme-btn dark active" data-theme="dark">Dark</button>
+                <button class="theme-btn sepia" data-theme="sepia">Sepia</button>
+                <button class="theme-btn light" data-theme="light">Light</button>
+            </div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-label">Font Size</div>
+            <div class="slider-control">
+                <input type="range" id="fontSizeSlider" min="14" max="28" value="19">
+                <span class="slider-value" id="fontSizeValue">19px</span>
+            </div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-label">Line Height</div>
+            <div class="slider-control">
+                <input type="range" id="lineHeightSlider" min="1.4" max="2.4" step="0.1" value="1.85">
+                <span class="slider-value" id="lineHeightValue">1.85</span>
+            </div>
+        </div>
+        <div class="settings-group">
+            <div class="settings-label">Reading Width</div>
+            <div class="slider-control">
+                <input type="range" id="widthSlider" min="500" max="900" step="20" value="720">
+                <span class="slider-value" id="widthValue">720px</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <main class="main" id="main">
+        <!-- Welcome screen shown when no chapters loaded -->
+        <div class="welcome" id="welcomeScreen">
+            <h1>Nightfall</h1>
+            <div class="subtitle">将夜</div>
+            <p>A polished reading experience for Mao Ni's epic cultivation novel.</p>
+            
+            <div class="drop-zone" id="dropZone">
+                <p>Drop your chapter files here, or</p>
+                <input type="file" id="fileInput" multiple accept=".txt,.md">
+                <label for="fileInput">Browse Files</label>
+                <p style="margin-top: 16px; font-size: 0.9rem; color: var(--text-muted)">
+                    Supports .txt and .md files
+                </p>
+            </div>
+        </div>
+        
+        <!-- Reader view (hidden until chapters loaded) -->
+        <div class="reader-container" id="readerContainer" style="display: none;">
+            <article id="chapterContent">
+                <!-- Chapter content renders here -->
+            </article>
+            
+            <nav class="chapter-nav">
+                <button class="nav-btn" id="prevBtn" disabled>← Previous Chapter</button>
+                <button class="nav-btn" id="nextBtn" disabled>Next Chapter →</button>
+            </nav>
+        </div>
+    </main>
+
+    <script>
+        // ===== STATE =====
+        const state = {
+            chapters: [],
+            currentChapter: 0,
+            settings: {
+                theme: 'dark',
+                fontSize: 19,
+                lineHeight: 1.85,
+                width: 720
+            }
+        };
+        
+        // ===== DOM ELEMENTS =====
+        const $ = id => document.getElementById(id);
+        const $$ = sel => document.querySelectorAll(sel);
+        
+        const els = {
+            header: $('header'),
+            menuBtn: $('menuBtn'),
+            settingsBtn: $('settingsBtn'),
+            sidebar: $('sidebar'),
+            sidebarOverlay: $('sidebarOverlay'),
+            settingsPanel: $('settingsPanel'),
+            chapterList: $('chapterList'),
+            chapterCount: $('chapterCount'),
+            welcomeScreen: $('welcomeScreen'),
+            readerContainer: $('readerContainer'),
+            chapterContent: $('chapterContent'),
+            prevBtn: $('prevBtn'),
+            nextBtn: $('nextBtn'),
+            progressBar: $('progressBar'),
+            dropZone: $('dropZone'),
+            fileInput: $('fileInput'),
+            fontSizeSlider: $('fontSizeSlider'),
+            fontSizeValue: $('fontSizeValue'),
+            lineHeightSlider: $('lineHeightSlider'),
+            lineHeightValue: $('lineHeightValue'),
+            widthSlider: $('widthSlider'),
+            widthValue: $('widthValue')
+        };
+        
+        // ===== UTILITIES =====
+        function parseChapterFile(filename, content) {
+            // Normalize line endings (Windows \r\n to \n)
+            content = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+            // Try to extract chapter number from filename
+            const numMatch = filename.match(/(\d+)/);
+            const num = numMatch ? parseInt(numMatch[1]) : 0;
+
+            // Try to extract title from content (first line starting with #)
+            const lines = content.trim().split('\n');
+            let title = '';
+            let body = content;
+
+            if (lines[0].startsWith('#')) {
+                title = lines[0].replace(/^#+\s*/, '').trim();
+                body = lines.slice(1).join('\n').trim();
+            } else {
+                title = `Chapter ${num}`;
+            }
+
+            // Convert paragraphs (split on double newlines)
+            const paragraphs = body.split(/\n\n+/).filter(p => p.trim());
+            const html = paragraphs.map(p => `<p>${p.trim().replace(/\n/g, ' ')}</p>`).join('\n');
+
+            return {
+                number: num,
+                title: title,
+                content: html
+            };
+        }
+        
+        function updateProgress() {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+            els.progressBar.style.width = `${progress}%`;
+        }
+        
+        function saveState() {
+            localStorage.setItem('nightfall-reader', JSON.stringify({
+                currentChapter: state.currentChapter,
+                settings: state.settings
+            }));
+        }
+        
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('nightfall-reader');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    state.currentChapter = data.currentChapter || 0;
+                    Object.assign(state.settings, data.settings);
+                }
+            } catch (e) {}
+        }
+        
+        // ===== RENDERING =====
+        function renderChapterList() {
+            els.chapterList.innerHTML = state.chapters.map((ch, i) => `
+                <div class="chapter-item ${i === state.currentChapter ? 'active' : ''}" data-index="${i}">
+                    <span class="chapter-num">${ch.number}.</span>
+                    ${ch.title.replace(/^Chapter \d+:?\s*/i, '')}
+                </div>
+            `).join('');
+            
+            els.chapterCount.textContent = `${state.chapters.length} chapters loaded`;
+            
+            // Add click handlers
+            $$('.chapter-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    goToChapter(parseInt(item.dataset.index));
+                    closeSidebar();
+                });
+            });
+        }
+        
+        function renderChapter() {
+            if (state.chapters.length === 0) return;
+            
+            const chapter = state.chapters[state.currentChapter];
+            
+            els.chapterContent.innerHTML = `
+                <header class="chapter-header">
+                    <div class="chapter-number">Chapter ${chapter.number}</div>
+                    <h1 class="chapter-title">${chapter.title}</h1>
+                </header>
+                <div class="chapter-content">
+                    ${chapter.content}
+                </div>
+            `;
+            
+            // Update nav buttons
+            els.prevBtn.disabled = state.currentChapter === 0;
+            els.nextBtn.disabled = state.currentChapter === state.chapters.length - 1;
+            
+            // Update active state in sidebar
+            $$('.chapter-item').forEach((item, i) => {
+                item.classList.toggle('active', i === state.currentChapter);
+            });
+            
+            // Scroll to top
+            window.scrollTo(0, 0);
+            
+            saveState();
+        }
+        
+        function goToChapter(index) {
+            if (index >= 0 && index < state.chapters.length) {
+                state.currentChapter = index;
+                renderChapter();
+            }
+        }
+        
+        function applySettings() {
+            document.body.dataset.theme = state.settings.theme;
+            document.documentElement.style.setProperty('--font-size', `${state.settings.fontSize}px`);
+            document.documentElement.style.setProperty('--line-height', state.settings.lineHeight);
+            document.documentElement.style.setProperty('--reading-width', `${state.settings.width}px`);
+            
+            // Update UI
+            els.fontSizeSlider.value = state.settings.fontSize;
+            els.fontSizeValue.textContent = `${state.settings.fontSize}px`;
+            els.lineHeightSlider.value = state.settings.lineHeight;
+            els.lineHeightValue.textContent = state.settings.lineHeight;
+            els.widthSlider.value = state.settings.width;
+            els.widthValue.textContent = `${state.settings.width}px`;
+            
+            $$('.theme-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.theme === state.settings.theme);
+            });
+            
+            saveState();
+        }
+        
+        // ===== SIDEBAR & SETTINGS =====
+        function openSidebar() {
+            els.sidebar.classList.add('active');
+            els.sidebarOverlay.classList.add('active');
+        }
+        
+        function closeSidebar() {
+            els.sidebar.classList.remove('active');
+            els.sidebarOverlay.classList.remove('active');
+        }
+        
+        function toggleSettings() {
+            els.settingsPanel.classList.toggle('active');
+        }
+        
+        // ===== FILE HANDLING =====
+        async function handleFiles(files) {
+            const fileArray = Array.from(files).filter(f => 
+                f.name.endsWith('.txt') || f.name.endsWith('.md')
+            );
+            
+            if (fileArray.length === 0) return;
+            
+            const chapters = [];
+            
+            for (const file of fileArray) {
+                const content = await file.text();
+                const chapter = parseChapterFile(file.name, content);
+                chapters.push(chapter);
+            }
+            
+            // Sort by chapter number
+            chapters.sort((a, b) => a.number - b.number);
+            
+            state.chapters = chapters;
+            state.currentChapter = 0;
+            
+            // Switch to reader view
+            els.welcomeScreen.style.display = 'none';
+            els.readerContainer.style.display = 'block';
+            
+            renderChapterList();
+            renderChapter();
+        }
+        
+        // ===== EVENT LISTENERS =====
+        function initEvents() {
+            // Menu
+            els.menuBtn.addEventListener('click', openSidebar);
+            els.sidebarOverlay.addEventListener('click', closeSidebar);
+            
+            // Settings
+            els.settingsBtn.addEventListener('click', toggleSettings);
+            
+            // Theme buttons
+            $$('.theme-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.settings.theme = btn.dataset.theme;
+                    applySettings();
+                });
+            });
+            
+            // Sliders
+            els.fontSizeSlider.addEventListener('input', e => {
+                state.settings.fontSize = parseInt(e.target.value);
+                applySettings();
+            });
+            
+            els.lineHeightSlider.addEventListener('input', e => {
+                state.settings.lineHeight = parseFloat(e.target.value);
+                applySettings();
+            });
+            
+            els.widthSlider.addEventListener('input', e => {
+                state.settings.width = parseInt(e.target.value);
+                applySettings();
+            });
+            
+            // Navigation
+            els.prevBtn.addEventListener('click', () => goToChapter(state.currentChapter - 1));
+            els.nextBtn.addEventListener('click', () => goToChapter(state.currentChapter + 1));
+            
+            // Keyboard navigation
+            document.addEventListener('keydown', e => {
+                if (e.key === 'ArrowLeft') goToChapter(state.currentChapter - 1);
+                if (e.key === 'ArrowRight') goToChapter(state.currentChapter + 1);
+                if (e.key === 'Escape') {
+                    closeSidebar();
+                    els.settingsPanel.classList.remove('active');
+                }
+            });
+            
+            // File input
+            els.fileInput.addEventListener('change', e => handleFiles(e.target.files));
+            
+            // Drag and drop
+            els.dropZone.addEventListener('dragover', e => {
+                e.preventDefault();
+                els.dropZone.classList.add('dragover');
+            });
+            
+            els.dropZone.addEventListener('dragleave', () => {
+                els.dropZone.classList.remove('dragover');
+            });
+            
+            els.dropZone.addEventListener('drop', e => {
+                e.preventDefault();
+                els.dropZone.classList.remove('dragover');
+                handleFiles(e.dataTransfer.files);
+            });
+            
+            // Scroll progress
+            window.addEventListener('scroll', updateProgress);
+            
+            // Header hide on scroll
+            let lastScroll = 0;
+            window.addEventListener('scroll', () => {
+                const currentScroll = window.scrollY;
+                if (currentScroll > lastScroll && currentScroll > 100) {
+                    els.header.classList.add('hidden');
+                    els.settingsPanel.classList.remove('active');
+                } else {
+                    els.header.classList.remove('hidden');
+                }
+                lastScroll = currentScroll;
+            });
+        }
+        
+        // ===== INIT =====
+        function init() {
+            loadState();
+            applySettings();
+            initEvents();
+        }
+        
+        init();
+    </script>
+</body>
+</html>
