@@ -148,6 +148,116 @@
 
         .icon-btn svg { width: 20px; height: 20px; }
 
+        .offline-btn {
+            position: relative;
+        }
+
+        .offline-badge {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: var(--accent);
+            color: var(--bg-primary);
+            font-size: 9px;
+            font-weight: 600;
+            min-width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+        }
+
+        /* Download Progress */
+        .download-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .download-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .download-dialog {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 320px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .download-dialog h3 {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            color: var(--accent);
+            margin-bottom: 16px;
+        }
+
+        .download-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .download-progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .download-progress-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .download-message {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Toast Notification */
+        .download-toast {
+            position: fixed;
+            bottom: calc(80px + var(--safe-bottom));
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 12px 20px;
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 20px var(--shadow);
+            z-index: 400;
+            opacity: 0;
+            transition: all 0.3s ease;
+            max-width: 90%;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .download-toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
 
         /* Sidebar */
         .sidebar-overlay {
@@ -522,6 +632,12 @@
             <span class="header-progress" id="headerProgress"></span>
         </div>
         <div class="header-actions">
+            <button class="icon-btn offline-btn" id="offlineBtn" aria-label="Download for offline">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span class="offline-badge" id="offlineBadge">0</span>
+            </button>
             <button class="icon-btn" id="settingsBtn" aria-label="Settings">
                 <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -570,6 +686,21 @@
         </div>
     </div>
 
+    <!-- Download Progress Overlay -->
+    <div class="download-overlay" id="downloadOverlay">
+        <div class="download-dialog">
+            <h3>Downloading Chapters</h3>
+            <div class="download-info">
+                <span id="downloadCount">0 / 0</span>
+                <span id="downloadPercent">0%</span>
+            </div>
+            <div class="download-progress-bar">
+                <div class="download-progress-fill" id="downloadProgress"></div>
+            </div>
+            <p class="download-message">Please keep this page open...</p>
+        </div>
+    </div>
+
     <!-- Main Content -->
     <main class="main">
         <div class="reader-container" id="readerContainer">
@@ -608,6 +739,8 @@
             fontSize: 18,
             lineHeight: 1.85
         };
+        let db = null;
+        let downloadInProgress = false;
 
         // DOM
         const $ = id => document.getElementById(id);
@@ -642,6 +775,165 @@
             } catch (e) {}
         }
 
+        // IndexedDB for offline storage
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('NightfallReader', 1);
+
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    db = request.result;
+                    resolve(db);
+                };
+
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('chapters')) {
+                        db.createObjectStore('chapters', { keyPath: 'index' });
+                    }
+                };
+            });
+        }
+
+        async function saveChapterOffline(chapterData) {
+            if (!db) return;
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(['chapters'], 'readwrite');
+                const store = tx.objectStore('chapters');
+                const request = store.put(chapterData);
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function getChapterOffline(index) {
+            if (!db) return null;
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(['chapters'], 'readonly');
+                const store = tx.objectStore('chapters');
+                const request = store.get(index);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function countOfflineChapters() {
+            if (!db) return 0;
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(['chapters'], 'readonly');
+                const store = tx.objectStore('chapters');
+                const request = store.count();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function downloadChaptersForOffline(startIndex, count) {
+            if (downloadInProgress) return;
+            downloadInProgress = true;
+
+            const endIndex = Math.min(startIndex + count, totalChapters);
+            const totalToDownload = endIndex - startIndex;
+            let downloaded = 0;
+            let failed = 0;
+
+            updateDownloadProgress(downloaded, totalToDownload);
+            showDownloadProgress();
+
+            // Download in batches to avoid overwhelming the server
+            const batchSize = 5;
+            for (let i = startIndex; i < endIndex; i += batchSize) {
+                const batchEnd = Math.min(i + batchSize, endIndex);
+                const promises = [];
+
+                for (let j = i; j < batchEnd; j++) {
+                    promises.push(
+                        fetchChapter(j)
+                            .then(data => saveChapterOffline(data))
+                            .then(() => {
+                                downloaded++;
+                                updateDownloadProgress(downloaded, totalToDownload);
+                            })
+                            .catch(() => {
+                                failed++;
+                                downloaded++;
+                                updateDownloadProgress(downloaded, totalToDownload);
+                            })
+                    );
+                }
+
+                await Promise.all(promises);
+                // Small delay between batches
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+
+            downloadInProgress = false;
+            hideDownloadProgress();
+
+            const offlineCount = await countOfflineChapters();
+            updateOfflineButton(offlineCount);
+
+            if (failed === 0) {
+                showDownloadComplete(totalToDownload);
+            } else {
+                showDownloadComplete(totalToDownload - failed, failed);
+            }
+        }
+
+        function updateDownloadProgress(current, total) {
+            const progressEl = document.getElementById('downloadProgress');
+            const percentEl = document.getElementById('downloadPercent');
+            const countEl = document.getElementById('downloadCount');
+
+            if (progressEl && percentEl && countEl) {
+                const percent = Math.round((current / total) * 100);
+                progressEl.style.width = percent + '%';
+                percentEl.textContent = percent + '%';
+                countEl.textContent = `${current} / ${total}`;
+            }
+        }
+
+        function showDownloadProgress() {
+            const overlay = document.getElementById('downloadOverlay');
+            if (overlay) overlay.classList.add('active');
+        }
+
+        function hideDownloadProgress() {
+            const overlay = document.getElementById('downloadOverlay');
+            if (overlay) overlay.classList.remove('active');
+        }
+
+        function showDownloadComplete(success, failed = 0) {
+            const msg = failed > 0
+                ? `Downloaded ${success} chapters (${failed} failed)`
+                : `Downloaded ${success} chapters for offline reading!`;
+
+            // Simple toast notification
+            const toast = document.createElement('div');
+            toast.className = 'download-toast';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        async function updateOfflineButton(count) {
+            const btn = document.getElementById('offlineBtn');
+            const badge = document.getElementById('offlineBadge');
+            if (btn && badge) {
+                if (count > 0) {
+                    badge.textContent = count;
+                    badge.style.display = 'flex';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+
         // API calls
         async function fetchChapterList() {
             const res = await fetch('/api/chapters');
@@ -652,6 +944,17 @@
         }
 
         async function fetchChapter(index) {
+            // Try to get from offline storage first
+            try {
+                const offlineChapter = await getChapterOffline(index);
+                if (offlineChapter) {
+                    return offlineChapter;
+                }
+            } catch (e) {
+                console.log('Offline fetch failed, trying network');
+            }
+
+            // Fall back to network
             const res = await fetch(`/api/chapter/${index}`);
             if (!res.ok) throw new Error('Chapter not found');
             return await res.json();
@@ -961,6 +1264,33 @@
                     requestWakeLock();
                 }
             });
+
+            // Offline download button
+            const offlineBtn = $('offlineBtn');
+            if (offlineBtn) {
+                offlineBtn.addEventListener('click', () => {
+                    const remaining = totalChapters - currentChapter - 1;
+                    const toDownload = Math.min(200, remaining);
+
+                    if (toDownload > 0) {
+                        if (confirm(`Download the next ${toDownload} chapters for offline reading?`)) {
+                            downloadChaptersForOffline(currentChapter, toDownload + 1); // +1 to include current
+                        }
+                    } else {
+                        alert('You are at the last chapter!');
+                    }
+                });
+            }
+
+            // Download overlay close
+            const downloadOverlay = $('downloadOverlay');
+            if (downloadOverlay) {
+                downloadOverlay.addEventListener('click', (e) => {
+                    if (e.target === downloadOverlay && !downloadInProgress) {
+                        hideDownloadProgress();
+                    }
+                });
+            }
         }
 
         // Init
@@ -970,9 +1300,18 @@
             initEvents();
             requestWakeLock();
 
+            // Initialize IndexedDB
+            try {
+                await initDB();
+                const offlineCount = await countOfflineChapters();
+                updateOfflineButton(offlineCount);
+            } catch (e) {
+                console.error('Failed to initialize offline storage:', e);
+            }
+
             try {
                 await fetchChapterList();
-                
+
                 if (currentChapter >= totalChapters) {
                     currentChapter = 0;
                 }
