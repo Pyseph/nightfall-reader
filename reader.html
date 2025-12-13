@@ -741,6 +741,8 @@
         };
         let db = null;
         let downloadInProgress = false;
+        let scrollPositions = new Map(); // Stores chapter index -> scroll position
+        const MAX_SCROLL_POSITIONS = 10;
 
         // DOM
         const $ = id => document.getElementById(id);
@@ -934,6 +936,31 @@
             }
         }
 
+        // Scroll position management
+        function saveScrollPosition(chapterIndex) {
+            const scrollY = window.scrollY;
+            scrollPositions.set(chapterIndex, scrollY);
+
+            // Keep only the last MAX_SCROLL_POSITIONS entries (LRU)
+            if (scrollPositions.size > MAX_SCROLL_POSITIONS) {
+                // Remove the oldest entry (first one in the Map)
+                const firstKey = scrollPositions.keys().next().value;
+                scrollPositions.delete(firstKey);
+            }
+        }
+
+        function restoreScrollPosition(chapterIndex) {
+            if (scrollPositions.has(chapterIndex)) {
+                const scrollY = scrollPositions.get(chapterIndex);
+                // Use requestAnimationFrame to ensure DOM is ready
+                requestAnimationFrame(() => {
+                    window.scrollTo({ top: scrollY, behavior: 'instant' });
+                });
+                return true;
+            }
+            return false;
+        }
+
         // API calls
         async function fetchChapterList() {
             const res = await fetch('/api/chapters');
@@ -1069,7 +1096,11 @@
                     item.classList.toggle('active', i === currentChapter);
                 });
 
-                window.scrollTo({ top: 0, behavior: 'instant' });
+                // Restore scroll position if we have one, otherwise scroll to top
+                const restored = restoreScrollPosition(currentChapter);
+                if (!restored) {
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                }
                 saveState();
 
                 // Preload next chapter
@@ -1114,6 +1145,9 @@
         // Navigation
         function goToChapter(index, useCache = false) {
             if (index >= 0 && index < totalChapters && index !== currentChapter) {
+                // Save current scroll position before changing chapter
+                saveScrollPosition(currentChapter);
+
                 currentChapter = index;
                 renderChapter(useCache);
                 closeSidebar();
